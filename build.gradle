@@ -41,6 +41,9 @@ repositories {
 // 发布时随包附上或转成 maven 依赖，取决于总工口径。
 dependencies {
     compile files('libs/zz-core-0.1.0-SNAPSHOT.jar')
+    // rbmk-sim 内核：真实 ZZKernelBridge 实现的底座（1c0b905 冻结基线编译，
+    // 纯 Java 无 Minecraft 依赖，与 stubs 里的替身 BlockPos 无关）。
+    compile files('libs/rbmk-sim-1.0.3.jar')
     testCompile 'junit:junit:4.13.2'
 }
 
