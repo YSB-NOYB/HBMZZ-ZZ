@@ -1,0 +1,45 @@
+// HBMZZ-ZZ v1 — the adapter mod between the zz-series (buildings/blocks)
+// and zz-core (session logic + tablet/computer terminals).
+//
+// This module is STRUCTURE ONLY: it carries no Minecraft dependency and no
+// numeric constants. The Forge wiring lands once the block side (zz) and the
+// terminal side (zz-core) pins are both in place; until then it is plain
+// Java 8 + JUnit, same toolchain as zz-core:
+// JDK 8 (Temurin 1.8.0_512) + Gradle 4.10.3, UTF-8 sources.
+apply plugin: 'java'
+
+group = 'com.hbmzz'
+version = '0.1.0-SNAPSHOT'
+
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // zz-core is a sibling project; wire it as a composite/local jar for
+    // now. Once the Forge wiring step arrives this becomes a proper
+    // dependency on the published zz-core artifact.
+    testCompile 'junit:junit:4.13.2'
+}
+
+sourceSets {
+    main {
+        java { srcDirs = ['src/main/java'] }
+    }
+    test {
+        java { srcDirs = ['src/test/java'] }
+    }
+}
+
+test {
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+    }
+}
