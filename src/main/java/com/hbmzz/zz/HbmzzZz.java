@@ -38,8 +38,10 @@ import java.io.IOException;
         modid = HbmzzZz.MODID,
         name = "HBMZZ-ZZ",
         version = HbmzzZz.VERSION,
-        acceptedMinecraftVersions = "[1.12,1.13)",
-        dependencies = "required-after:zzcore"
+        acceptedMinecraftVersions = "[1.12,1.13)"
+        // 注意：不声明 required-after:zzcore —— zz-core 是纯 Java 库（无 @Mod），
+        // Forge 找不到名为 zzcore 的 mod 会直接拒载。zz-core 的 jar 只作为
+        // 类路径依赖存在（libs/），不是 mod 依赖。
 )
 public class HbmzzZz {
 
