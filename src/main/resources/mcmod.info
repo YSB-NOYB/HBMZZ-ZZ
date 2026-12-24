@@ -3,10 +3,10 @@
     "modid": "hbmzz_zz",
     "name": "HBMZZ-ZZ",
     "description": "Adapter mod between the zz-series (buildings/blocks) and zz-core (session logic + tablet/computer terminals). Owns only the hand-off: session events fan out to block sinks, terminal commands route back into the session. No blocks of its own, no game logic of its own.",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "mcversion": "1.12.2",
     "authorList": ["HBMZZ"],
-    "credits": "Adapts com.hbmzz.zzcore (zz-core, GPL-3.0). Skeleton v1: structure only, Forge wiring pending.",
+    "credits": "Adapts com.hbmzz.zzcore (zz-core, GPL-3.0). v0.2.0: Forge wiring landed (@Mod entry, config-driven seams); real kernel adapter and presentation sinks pending.",
     "logoFile": "",
     "url": ""
   }

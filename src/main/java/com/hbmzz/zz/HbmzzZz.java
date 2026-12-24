@@ -1,0 +1,101 @@
+/*
+ * HBMZZ-ZZ - GPL-3.0, see LICENSE.
+ */
+
+package com.hbmzz.zz;
+
+import com.hbmzz.zz.config.ZZConfigKeys;
+import com.hbmzz.zz.config.ZZConfigLoaders;
+import com.hbmzz.zz.config.ZZConfigSource;
+import com.hbmzz.zz.kernel.CommandPort;
+import com.hbmzz.zz.kernel.SessionEventFan;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.relauncher.Side;
+import org.apache.logging.log4j.Logger;
+
+import java.io.File;
+import java.io.IOException;
+
+/**
+ * HbmzzZz - Forge 入口（接线步 v2）。
+ *
+ * <p>职责边界（总监 2026-12-24）：zz 管建筑方块，zz-core 管逻辑与终端，
+ * 本 mod 只做中间转接。入口只负责两件事：
+ * <ul>
+ *   <li>preInit：读 {@code config/hbmzz_zz.cfg}，把 zz.* 键喂给
+ *       {@link SessionEventFan}（事件呈现面）和 {@link CommandPort}（命令路由）；</li>
+ *   <li>init：按配置把转接面接上；真实内核适配器与呈现面在后续接线步落地，
+ *       入口不发明任何事件名、命令名或数值。</li>
+ * </ul>
+ *
+ * <p>STRUCTURE ONLY：不碰 GameSession 状态机（状态在 zz-core，转接层
+ * 复制它就是两个真相源），也不碰未裁定语义（scram 顺序 / detach 清注册 /
+ * 重复 loss 归 zz-core 主线）。
+ */
+@Mod(
+        modid = HbmzzZz.MODID,
+        name = "HBMZZ-ZZ",
+        version = HbmzzZz.VERSION,
+        acceptedMinecraftVersions = "[1.12,1.13)",
+        dependencies = "required-after:zzcore"
+)
+public class HbmzzZz {
+
+    public static final String MODID = "hbmzz_zz";
+    public static final String VERSION = "0.2.0";
+
+    /** 转接层的两条接缝（接线步前是空转的，事件/命令经这里转手）。 */
+    public static SessionEventFan events;
+    public static CommandPort commands;
+
+    @Mod.Instance(MODID)
+    public static HbmzzZz instance;
+
+    public static Logger logger;
+
+    @Mod.EventHandler
+    public void preInit(FMLPreInitializationEvent event) {
+        logger = event.getModLog();
+        logger.info("HBMZZ-ZZ preInit: adapter seam between zz blocks and zz-core logic");
+
+        events = new SessionEventFan();
+        commands = new CommandPort();
+
+        File config = event.getSuggestedConfigurationFile();
+        ZZConfigSource cfg = loadConfig(config);
+        // 配置接线：zz.* 键喂给呈现面与命令口；缺失键大声失败（不猜默认）
+        ZZConfigLoaders.wireEventSinks(events, cfg);
+        ZZConfigLoaders.wireCommandTargets(commands, cfg);
+        logger.info("HBMZZ-ZZ wiring: "
+                + ZZConfigLoaders.eventSinks(cfg).size() + " event sink(s), "
+                + ZZConfigLoaders.commandTargets(cfg).size() + " command target(s)");
+    }
+
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        if (event.getSide() == Side.CLIENT) {
+            // 呈现面在后续接线步落地；客户端入口先空着，不发明渲染语义
+            logger.info("HBMZZ-ZZ init: client side, presentation sinks pending wiring step");
+        } else {
+            logger.info("HBMZZ-ZZ init: server side, adapter seams ready");
+        }
+    }
+
+    private static ZZConfigSource loadConfig(File config) {
+        if (!config.exists()) {
+            // 无配置：空转，但大声说明，不静默猜默认
+            logger.warn("HBMZZ-ZZ: no config at " + config
+                    + "; adapter seams idle (zz.event.sinks / "
+                    + ZZConfigKeys.COMMAND_TARGETS + " not set)");
+            return ZZConfigSource.parse("");
+        }
+        try {
+            return ZZConfigSource.parseBytes(
+                    java.nio.file.Files.readAllBytes(config.toPath()));
+        } catch (IOException e) {
+            throw new RuntimeException("HBMZZ-ZZ: cannot read config " + config, e);
+        }
+    }
+}

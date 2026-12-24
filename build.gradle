@@ -1,40 +1,58 @@
-// HBMZZ-ZZ v1 — the adapter mod between the zz-series (buildings/blocks)
-// and zz-core (session logic + tablet/computer terminals).
+// HBMZZ-ZZ v2 — Forge 接线步：@Mod 入口 + Forge 依赖 + zz-core jar 引用。
 //
-// This module is STRUCTURE ONLY: it carries no Minecraft dependency and no
-// numeric constants. The Forge wiring lands once the block side (zz) and the
-// terminal side (zz-core) pins are both in place; until then it is plain
-// Java 8 + JUnit, same toolchain as zz-core:
-// JDK 8 (Temurin 1.8.0_512) + Gradle 4.10.3, UTF-8 sources.
-apply plugin: 'java'
+// 模板照 HBMZZ-RBMK / HBMZZ-ACG-PL-1122（ForgeGradle 2.3 + Forge 1.12.2）。
+// 转接层定位不变：不造方块、不造逻辑，只做 zz 方块 ↔ zz-core 逻辑的中间转接。
+// 本模块仍是薄桥：真实内核适配器与呈现面在后续接线步落地，Forge 接线只负责
+// 让 mod 能被 Forge 加载、把接缝挂上。
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'net.minecraftforge.gradle:ForgeGradle:2.3-SNAPSHOT'
+    }
+}
 
+apply plugin: 'net.minecraftforge.gradle.forge'
+
+version = '0.2.0'
 group = 'com.hbmzz'
-version = '0.1.0-SNAPSHOT'
+archivesBaseName = 'hbmzz-zz'
 
-sourceCompatibility = 1.8
-targetCompatibility = 1.8
+sourceCompatibility = targetCompatibility = '1.8'
 
 tasks.withType(JavaCompile) {
     options.encoding = 'UTF-8'
+    options.compilerArgs << '-proc:none'
+}
+
+minecraft {
+    version = '1.12.2-14.23.5.2847'
+    runDir = 'run'
+    mappings = 'snapshot_20171003'
 }
 
 repositories {
     mavenCentral()
 }
 
+// zz-core 是兄弟工程，产物先放本地 libs/ 再引用（与 RBMK/ACG-PL 同法）。
+// 发布时随包附上或转成 maven 依赖，取决于总工口径。
 dependencies {
-    // zz-core is a sibling project; wire it as a composite/local jar for
-    // now. Once the Forge wiring step arrives this becomes a proper
-    // dependency on the published zz-core artifact.
+    compile files('libs/zz-core-0.1.0-SNAPSHOT.jar')
     testCompile 'junit:junit:4.13.2'
 }
 
-sourceSets {
-    main {
-        java { srcDirs = ['src/main/java'] }
-    }
-    test {
-        java { srcDirs = ['src/test/java'] }
+jar {
+    manifest {
+        attributes([
+            'Specification-Title'   : 'hbmzz_zz',
+            'Specification-Vendor'  : 'hbmzz',
+            'Specification-Version' : '1',
+            'Implementation-Title'  : project.name,
+            'Implementation-Version': project.version
+        ])
     }
 }
 

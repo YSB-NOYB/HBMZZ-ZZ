@@ -34,8 +34,11 @@
 
 ## 构建
 
-Java 8 + Gradle 4.10.3，`gradle test`。Forge 依赖在接线步再加，
-当前骨架是纯 Java，可无 Minecraft 环境编译测试。测试基线 44 绿。
+Java 8 + Gradle 4.10.3 + ForgeGradle 2.3（Forge 1.12.2-14.23.5.2847）。
+`gradle build` 产出 `build/libs/hbmzz-zz-0.2.0.jar`；`gradle test` 基线 44 绿。
+zz-core jar 放 `libs/` 作为本地依赖（发布口径待总工定）。Forge 入口
+`HbmzzZz`（modid `hbmzz_zz`）在 preInit 读 `config/hbmzz_zz.cfg`，
+按 `zz.event.sinks` / `zz.command.targets` 两个键把转接面接上。
 
 ## 许可
 

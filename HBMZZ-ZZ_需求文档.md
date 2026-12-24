@@ -43,3 +43,7 @@
 ## 状态
 
 - v0.1.0-SNAPSHOT：目录结构、转接接口形状、测试基线 44 绿。不含 Forge 依赖（接线步再加）。
+- v0.2.0（Forge 接线步）：`@Mod` 入口 `HbmzzZz` 落地，build.gradle 换 ForgeGradle 2.3 +
+  Forge 1.12.2-14.23.5.2847，zz-core jar 引为 `libs/` 本地依赖，preInit 读
+  `config/hbmzz_zz.cfg` 把 zz.* 键喂给 SessionEventFan/CommandPort。测试仍 44 绿。
+  待接：真实内核适配器（包 rbmk-sim 内核）、事件呈现面、zz 建筑方块仓。
