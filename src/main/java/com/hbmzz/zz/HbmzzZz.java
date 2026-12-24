@@ -87,11 +87,15 @@ public class HbmzzZz {
 
     private static ZZConfigSource loadConfig(File config) {
         if (!config.exists()) {
-            // 无配置：空转，但大声说明，不静默猜默认
-            logger.warn("HBMZZ-ZZ: no config at " + config
-                    + "; adapter seams idle (zz.event.sinks / "
-                    + ZZConfigKeys.COMMAND_TARGETS + " not set)");
-            return ZZConfigSource.parse("");
+            // 无配置：不伪造空源、不静默猜默认。loader 的契约是"缺键大声失败"，
+            // 这里就如实硬失败，并说清该建什么配置，而不是打一句"seams idle"
+            // 再让 loader 抛一个对不上的 IllegalStateException。
+            throw new IllegalStateException(
+                    "HBMZZ-ZZ: missing config " + config + ". "
+                    + "Create it with at least these keys (no defaults are guessed):\n"
+                    + "  " + ZZConfigKeys.EVENT_SINKS + " = <comma-separated sink names>\n"
+                    + "  " + ZZConfigKeys.COMMAND_TARGETS + " = <comma-separated target names>\n"
+                    + "Adapter seams stay unwired until both keys are present.");
         }
         try {
             return ZZConfigSource.parseBytes(
