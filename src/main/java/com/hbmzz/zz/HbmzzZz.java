@@ -9,10 +9,15 @@ import com.hbmzz.zz.config.ZZConfigLoaders;
 import com.hbmzz.zz.config.ZZConfigSource;
 import com.hbmzz.zz.kernel.CommandPort;
 import com.hbmzz.zz.kernel.SessionEventFan;
+import com.hbmzz.zz.kernel.SessionTickDriver;
+import com.hbmzz.zz.kernel.ZZCoreWiring;
 import com.hbmzz.zzcore.session.GameSession;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import org.apache.logging.log4j.Logger;
 
@@ -61,6 +66,19 @@ public class HbmzzZz {
      */
     public static GameSession session;
 
+    /**
+     * 服务端 tick 驱动（接线步收尾件）。attach 的契约把 tick 驱动留给
+     * caller，本字段就是那个 caller：每次 ServerTickEvent 推一次
+     * session.tick(dt)，dt 来自配置键 zz.session.tick.seconds（缺键大声失败）。
+     */
+    public static SessionTickDriver tickDriver;
+
+    /** 事件总线监听器实例（注册/注销用同一对象）。 */
+    private ServerTickListener tickListener;
+
+    /** preInit 读到的配置（init 阶段取 tick 间隔键用；同一份，不重读）。 */
+    private static ZZConfigSource lastConfig;
+
     @Mod.Instance(MODID)
     public static HbmzzZz instance;
 
@@ -76,6 +94,7 @@ public class HbmzzZz {
 
         File config = event.getSuggestedConfigurationFile();
         ZZConfigSource cfg = loadConfig(config);
+        lastConfig = cfg;
         // 配置接线：zz.* 键喂给呈现面与命令口；缺失键大声失败（不猜默认）
         ZZConfigLoaders.wireEventSinks(events, cfg);
         ZZConfigLoaders.wireCommandTargets(commands, cfg);
@@ -91,16 +110,75 @@ public class HbmzzZz {
             logger.info("HBMZZ-ZZ init: client side, presentation sinks pending wiring step");
         } else {
             // 服务端：同 JVM 接线。zz-core 以普通 jar 在类路径上，这里把
-            // GameSession 怼到呈现面上（内核实现由后续接线步提供，本层
-            // 不发明内核数值）。zz-core 不在类路径时如实报缺，不伪造会话。
+            // GameSession 怼到呈现面上，并挂 tick 驱动（attach 契约留给
+            // caller 的那一半）。zz-core 不在类路径时如实报缺，不伪造会话。
             try {
                 Class.forName("com.hbmzz.zzcore.session.GameSession");
-                logger.info("HBMZZ-ZZ init: server side, zz-core API present, "
-                        + "wiring entry ready (kernel implementation lands in wiring step)");
             } catch (ClassNotFoundException e) {
                 logger.error("HBMZZ-ZZ init: zz-core jar not on classpath; "
                         + "adapter seams stay unwired. Put zz-core on the runtime classpath "
                         + "(it is a plain library, NOT a mod dependency).");
+                return;
+            }
+
+            // tick 间隔：唯一数值键，缺键/坏值大声失败（不猜默认）
+            double tickSeconds = ZZConfigLoaders.sessionTickSeconds(lastConfig);
+
+            // 内核实现是后续接线步的事：本步先把会话骨架与 tick 驱动接好，
+            // 内核缺位时用 headless 占位内核顶住契约形状（零数值、零状态机，
+            // 与转接层同口径），真实内核落地后替换 attach 的第一个参数即可。
+            // 注意：占位内核不产任何真实工况，会话在占位期内空转属预期，
+            // 不是接线失败。
+            com.hbmzz.zzcore.kernel.KernelBridge kernel = placeholderKernel();
+            session = ZZCoreWiring.attach(kernel, events);
+            tickDriver = new SessionTickDriver(session, tickSeconds);
+
+            tickListener = new ServerTickListener();
+            MinecraftForge.EVENT_BUS.register(tickListener);
+            logger.info("HBMZZ-ZZ init: server side, session wired and tick driver active "
+                    + "(dt=" + tickSeconds + "s per server tick; kernel is headless placeholder "
+                    + "until the wiring step lands the real one)");
+        }
+    }
+
+    /**
+     * headless 占位内核：只满足 KernelBridge 契约形状，不持任何状态与数值。
+     * 真实内核（zz-core 主线提供）落地后由接线步替换；本占位仅保证
+     * attach→tick 这条链在测试环境里可跑通。
+     */
+    private static com.hbmzz.zzcore.kernel.KernelBridge placeholderKernel() {
+        return new com.hbmzz.zzcore.kernel.KernelBridge() {
+            private final com.hbmzz.zzcore.kernel.KernelClock clock =
+                    new com.hbmzz.zzcore.kernel.KernelClock() {
+                        private double seconds;
+                        @Override public double elapsedSeconds() { return seconds; }
+                        @Override public void advance(double dt) {
+                            if (dt < 0) throw new IllegalArgumentException("dt must be >= 0");
+                            seconds += dt;
+                        }
+                    };
+            @Override public void step() { }
+            @Override public void setPumpDemand(double v) { }
+            @Override public void setAuxPumpDemand(double v) { }
+            @Override public void scram() { }
+            @Override public double powerMw() { return 0.0; }
+            @Override public com.hbmzz.zzcore.kernel.KernelClock clock() { return clock; }
+        };
+    }
+
+    /**
+     * 服务端 tick 监听：只过滤 phase（START 才推进），把一次 tick 转给
+     * {@link SessionTickDriver}。监听器本身零逻辑——数值与会话推进都在
+     * 驱动器和 GameSession 里。
+     */
+    private static final class ServerTickListener {
+        @SubscribeEvent
+        public void onServerTick(TickEvent.ServerTickEvent event) {
+            if (event.phase != TickEvent.Phase.START) {
+                return;
+            }
+            if (tickDriver != null) {
+                tickDriver.onServerTick();
             }
         }
     }

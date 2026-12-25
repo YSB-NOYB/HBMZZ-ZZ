@@ -71,6 +71,36 @@ public final class ZZConfigLoaders {
         return require(config, ZZConfigKeys.COMMAND_TARGETS);
     }
 
+    /**
+     * 会话 tick 的驱动间隔（秒），按 {@link ZZConfigKeys#SESSION_TICK_SECONDS}。
+     *
+     * <p>本 mod 唯一的数值键：间隔是运行参数，归配置/总监裁定，解析失败
+     * 与缺键一样大声失败，不猜默认。解析口径钉死：正有限小数，其余全拒。
+     *
+     * @throws IllegalStateException    键缺失或为空时
+     * @throws IllegalArgumentException 值不是有限正数时
+     */
+    public static double sessionTickSeconds(ZZConfigSource config) {
+        if (config == null) {
+            throw new IllegalArgumentException("config must not be null");
+        }
+        String raw = config.require(ZZConfigKeys.SESSION_TICK_SECONDS).get(0);
+        double seconds;
+        try {
+            seconds = Double.parseDouble(raw);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(
+                    "config key " + ZZConfigKeys.SESSION_TICK_SECONDS
+                    + " must be a finite positive number of seconds, got: '" + raw + "'", e);
+        }
+        if (!(seconds > 0.0) || Double.isNaN(seconds) || Double.isInfinite(seconds)) {
+            throw new IllegalArgumentException(
+                    "config key " + ZZConfigKeys.SESSION_TICK_SECONDS
+                    + " must be a finite positive number of seconds, got: '" + raw + "'");
+        }
+        return seconds;
+    }
+
     private static List<String> require(ZZConfigSource config, String key) {
         if (config == null) {
             throw new IllegalArgumentException("config must not be null");

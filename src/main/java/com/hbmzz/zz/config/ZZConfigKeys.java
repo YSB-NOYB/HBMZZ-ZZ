@@ -28,13 +28,20 @@ public final class ZZConfigKeys {
     public static final String COMMAND_TARGETS = "zz.command.targets";
 
     /**
+     * 会话 tick 的驱动间隔（秒）。服务端 tick 事件按这个间隔累计推进
+     * GameSession.tick 的 dt。数值归配置/总监裁定，本类只钉键名，
+     * 不带默认——缺键大声失败，不猜。
+     */
+    public static final String SESSION_TICK_SECONDS = "zz.session.tick.seconds";
+
+    /**
      * 本模块读的全部键。测试迭代它检查没有读者自造键。
      */
     public static final List<String> ALL;
 
     static {
         ALL = Collections.unmodifiableList(Arrays.asList(
-                EVENT_SINKS, COMMAND_TARGETS));
+                EVENT_SINKS, COMMAND_TARGETS, SESSION_TICK_SECONDS));
     }
 
     private ZZConfigKeys() {

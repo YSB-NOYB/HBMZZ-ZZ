@@ -23,7 +23,8 @@ public class ZZConfigLoadersTest {
     private static ZZConfigSource sample() {
         return ZZConfigSource.parse(
                 "zz.event.sinks = panel-a, panel-b\n"
-                        + "zz.command.targets = session, terminal\n");
+                        + "zz.command.targets = session, terminal\n"
+                        + "zz.session.tick.seconds = 0.05\n");
     }
 
     @Test
@@ -63,6 +64,40 @@ public class ZZConfigLoadersTest {
         ZZConfigLoaders.eventSinks(null);
     }
 
+    // ------------------------------------------------- tick 间隔（唯一数值键）
+
+    @Test
+    public void tickSecondsParsedFromConfig() {
+        assertEquals(0.05,
+                ZZConfigLoaders.sessionTickSeconds(sample()), 0.0);
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void missingTickKeyFailsLoudly() {
+        ZZConfigSource cfg = ZZConfigSource.parse(
+                "zz.event.sinks = panel-a\n"
+                        + "zz.command.targets = session\n");
+        ZZConfigLoaders.sessionTickSeconds(cfg);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void nonNumericTickSecondsRejected() {
+        ZZConfigLoaders.sessionTickSeconds(ZZConfigSource.parse(
+                "zz.session.tick.seconds = soon\n"));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void zeroTickSecondsRejected() {
+        ZZConfigLoaders.sessionTickSeconds(ZZConfigSource.parse(
+                "zz.session.tick.seconds = 0\n"));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void negativeTickSecondsRejected() {
+        ZZConfigLoaders.sessionTickSeconds(ZZConfigSource.parse(
+                "zz.session.tick.seconds = -1.5\n"));
+    }
+
     @Test
     public void onlyAdapterKeysAreKnown() {
         // 守卫：会话键归会话层，转接层键表只认 zz.* 前缀，不替会话层背书
@@ -72,6 +107,7 @@ public class ZZConfigLoadersTest {
         }
         assertTrue(ZZConfigKeys.isKnown(ZZConfigKeys.EVENT_SINKS));
         assertTrue(ZZConfigKeys.isKnown(ZZConfigKeys.COMMAND_TARGETS));
+        assertTrue(ZZConfigKeys.isKnown(ZZConfigKeys.SESSION_TICK_SECONDS));
         assertTrue(!ZZConfigKeys.isKnown("control.room.nodes"));
     }
 }
