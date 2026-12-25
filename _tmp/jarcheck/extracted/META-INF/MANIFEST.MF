@@ -1,7 +1,0 @@
-Manifest-Version: 1.0
-Implementation-Title: HBMZZ-ZZ
-Implementation-Version: 0.2.0
-Specification-Vendor: hbmzz
-Specification-Title: hbmzz_zz
-Specification-Version: 1
-
