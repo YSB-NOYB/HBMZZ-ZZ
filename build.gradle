@@ -40,10 +40,8 @@ repositories {
 // zz-core 是兄弟工程，产物先放本地 libs/ 再引用（与 RBMK/ACG-PL 同法）。
 // 发布时随包附上或转成 maven 依赖，取决于总工口径。
 dependencies {
-    compile files('libs/zz-core-0.1.0-SNAPSHOT.jar')
-    // rbmk-sim 内核：真实 ZZKernelBridge 实现的底座（1c0b905 冻结基线编译，
-    // 纯 Java 无 Minecraft 依赖，与 stubs 里的替身 BlockPos 无关）。
-    compile files('libs/rbmk-sim-1.0.3.jar')
+    // zz-core 以外部 jar 接线：mod 侧只留 ZZKernelBridge 对接点，不引任何内核 jar。
+    // 真实内核跑在外部接线程序里，经契约接进来；玩家在游戏内注册的方块电脑/平板终端玩。
     testCompile 'junit:junit:4.13.2'
 }
 
