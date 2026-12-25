@@ -40,8 +40,11 @@ repositories {
 // zz-core 是兄弟工程，产物先放本地 libs/ 再引用（与 RBMK/ACG-PL 同法）。
 // 发布时随包附上或转成 maven 依赖，取决于总工口径。
 dependencies {
-    // zz-core 以外部 jar 接线：mod 侧只留 ZZKernelBridge 对接点，不引任何内核 jar。
-    // 真实内核跑在外部接线程序里，经契约接进来；玩家在游戏内注册的方块电脑/平板终端玩。
+    // 同 JVM 直接 API 接线（总监 2026-12-25）：zz-core 以普通 jar 进类路径，
+    // 不是 mod 依赖（纯 Java 库无 @Mod，声明 mod 依赖会被 Forge 拒载）。
+    // ZZCoreWiring 把四接缝按 zz-core 冻结线 4ee7e67 的契约怼上。
+    // 内核 jar 一律不引（rbmk 依赖已按总监口径清除）。
+    compile files('libs/zz-core-0.1.0-SNAPSHOT.jar')
     testCompile 'junit:junit:4.13.2'
 }
 

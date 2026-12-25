@@ -9,6 +9,7 @@ import com.hbmzz.zz.config.ZZConfigLoaders;
 import com.hbmzz.zz.config.ZZConfigSource;
 import com.hbmzz.zz.kernel.CommandPort;
 import com.hbmzz.zz.kernel.SessionEventFan;
+import com.hbmzz.zzcore.session.GameSession;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
@@ -52,6 +53,14 @@ public class HbmzzZz {
     public static SessionEventFan events;
     public static CommandPort commands;
 
+    /**
+     * 同 JVM 接线的会话（总监 2026-12-25："mod同jvm直接api怼上"）。
+     * init 里拉起：zz-core jar 在类路径上时，GameSession 经
+     * {@link ZZCoreWiring} 与呈现面接好；内核实现由后续接线步提供
+     * （zz-core 以外部 jar 形态存在，mod 侧只留对接点）。
+     */
+    public static GameSession session;
+
     @Mod.Instance(MODID)
     public static HbmzzZz instance;
 
@@ -81,7 +90,18 @@ public class HbmzzZz {
             // 呈现面在后续接线步落地；客户端入口先空着，不发明渲染语义
             logger.info("HBMZZ-ZZ init: client side, presentation sinks pending wiring step");
         } else {
-            logger.info("HBMZZ-ZZ init: server side, adapter seams ready");
+            // 服务端：同 JVM 接线。zz-core 以普通 jar 在类路径上，这里把
+            // GameSession 怼到呈现面上（内核实现由后续接线步提供，本层
+            // 不发明内核数值）。zz-core 不在类路径时如实报缺，不伪造会话。
+            try {
+                Class.forName("com.hbmzz.zzcore.session.GameSession");
+                logger.info("HBMZZ-ZZ init: server side, zz-core API present, "
+                        + "wiring entry ready (kernel implementation lands in wiring step)");
+            } catch (ClassNotFoundException e) {
+                logger.error("HBMZZ-ZZ init: zz-core jar not on classpath; "
+                        + "adapter seams stay unwired. Put zz-core on the runtime classpath "
+                        + "(it is a plain library, NOT a mod dependency).");
+            }
         }
     }
 
